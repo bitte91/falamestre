@@ -20,6 +20,8 @@ import {
 } from '@/lib/initialData';
 import { useAuth } from './AuthContext';
 import confetti from 'canvas-confetti';
+import { db, isFirebaseConfigured } from '@/lib/firebase';
+import { collection, doc, getDocs, setDoc, deleteDoc, updateDoc, query, where } from 'firebase/firestore';
 
 interface ActiveModalState {
   type: 'appointment' | 'client' | 'service' | 'transaction' | null;
@@ -62,8 +64,10 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { provider } = useAuth();
+  const { provider, user } = useAuth();
   const providerId = provider?.id || 'prov_mestre_1';
+  // Use user.id as the document owner id for firestore rules if needed, though provider.id is also fine.
+  const ownerId = user?.id || 'default_user';
 
   const [clients, setClients] = useState<Client[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -71,8 +75,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeModal, setActiveModal] = useState<ActiveModalState>({ type: null });
 
-  // Initialize data from LocalStorage or mock data
+  // Initialize data from LocalStorage or Firestore
   useEffect(() => {
+    const loadData = async () => {
+      if (isFirebaseConfigured && db && user) {
+        try {
+          // Fetch Clients
+          const qClients = query(collection(db, 'clients'), where('providerId', '==', providerId));
+          const snapClients = await getDocs(qClients);
+          const loadedClients = snapClients.docs.map(d => d.data() as Client);
+          setClients(loadedClients);
+
+          // Fetch Appointments
+          const qAppointments = query(collection(db, 'appointments'), where('providerId', '==', providerId));
+          const snapAppointments = await getDocs(qAppointments);
+          const loadedAppointments = snapAppointments.docs.map(d => d.data() as Appointment);
+          setAppointments(loadedAppointments);
+
+          // Fetch Services
+          const qServices = query(collection(db, 'services'), where('providerId', '==', providerId));
+          const snapServices = await getDocs(qServices);
+          const loadedServices = snapServices.docs.map(d => d.data() as ServiceItem);
+          setServices(loadedServices);
+
+          // Fetch Transactions
+          const qTransactions = query(collection(db, 'transactions'), where('providerId', '==', providerId));
+          const snapTransactions = await getDocs(qTransactions);
+          const loadedTransactions = snapTransactions.docs.map(d => d.data() as Transaction);
+          setTransactions(loadedTransactions);
+        } catch (error) {
+          console.error("Error fetching data from Firestore:", error);
+          loadFromLocalStorage();
+        }
+      } else {
+        loadFromLocalStorage();
+      }
+    };
+
+    loadData();
+  }, [user, providerId]);
+
+  const loadFromLocalStorage = () => {
     const cData = localStorage.getItem('falamestre_clients');
     const aData = localStorage.getItem('falamestre_appointments');
     const sData = localStorage.getItem('falamestre_services');
@@ -82,23 +125,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAppointments(aData ? JSON.parse(aData) : initialAppointments);
     setServices(sData ? JSON.parse(sData) : initialServices);
     setTransactions(tData ? JSON.parse(tData) : initialTransactions);
-  }, []);
+  };
 
-  // Save changes to localStorage whenever state changes
+  // Save changes to localStorage whenever state changes (as fallback)
   useEffect(() => {
-    if (clients.length) localStorage.setItem('falamestre_clients', JSON.stringify(clients));
+    if (!isFirebaseConfigured || !db) {
+       if (clients.length) localStorage.setItem('falamestre_clients', JSON.stringify(clients));
+    }
   }, [clients]);
 
   useEffect(() => {
-    if (appointments.length) localStorage.setItem('falamestre_appointments', JSON.stringify(appointments));
+    if (!isFirebaseConfigured || !db) {
+      if (appointments.length) localStorage.setItem('falamestre_appointments', JSON.stringify(appointments));
+    }
   }, [appointments]);
 
   useEffect(() => {
-    if (services.length) localStorage.setItem('falamestre_services', JSON.stringify(services));
+    if (!isFirebaseConfigured || !db) {
+       if (services.length) localStorage.setItem('falamestre_services', JSON.stringify(services));
+    }
   }, [services]);
 
   useEffect(() => {
-    if (transactions.length) localStorage.setItem('falamestre_transactions', JSON.stringify(transactions));
+    if (!isFirebaseConfigured || !db) {
+       if (transactions.length) localStorage.setItem('falamestre_transactions', JSON.stringify(transactions));
+    }
   }, [transactions]);
 
   const triggerConfetti = () => {
@@ -123,27 +174,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // CLIENT CRUD
-  const addClient = (data: Omit<Client, 'id' | 'providerId' | 'createdAt'>) => {
+  const addClient = async (data: Omit<Client, 'id' | 'providerId' | 'createdAt'>) => {
     const newClient: Client = {
       ...data,
       id: `cli_${Date.now()}`,
       providerId,
       createdAt: new Date().toISOString(),
     };
+
+    // Optimistic update
     setClients(prev => [newClient, ...prev]);
     closeModal();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, 'clients', newClient.id), newClient);
+      } catch (error) {
+        console.error("Error adding client to Firestore:", error);
+      }
+    }
   };
 
-  const updateClient = (id: string, data: Partial<Client>) => {
+  const updateClient = async (id: string, data: Partial<Client>) => {
     setClients(prev => prev.map(c => c.id === id ? { ...c, ...data } : c));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, 'clients', id), data);
+      } catch (error) {
+        console.error("Error updating client in Firestore:", error);
+      }
+    }
   };
 
-  const deleteClient = (id: string) => {
+  const deleteClient = async (id: string) => {
     setClients(prev => prev.filter(c => c.id !== id));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, 'clients', id));
+      } catch (error) {
+        console.error("Error deleting client in Firestore:", error);
+      }
+    }
   };
 
   // APPOINTMENT CRUD
-  const addAppointment = (data: Omit<Appointment, 'id' | 'providerId' | 'createdAt'>) => {
+  const addAppointment = async (data: Omit<Appointment, 'id' | 'providerId' | 'createdAt'>) => {
     const client = clients.find(c => c.id === data.clientId);
     const newApt: Appointment = {
       ...data,
@@ -153,23 +230,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clientPhone: client?.phone || data.clientPhone || '',
       createdAt: new Date().toISOString(),
     };
+
     setAppointments(prev => [newApt, ...prev]);
     closeModal();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, 'appointments', newApt.id), newApt);
+      } catch (error) {
+        console.error("Error adding appointment to Firestore:", error);
+      }
+    }
   };
 
-  const updateAppointmentStatus = (id: string, status: AppointmentStatus) => {
+  const updateAppointmentStatus = async (id: string, status: AppointmentStatus) => {
     setAppointments(prev => prev.map(a => a.id === id ? { ...a, status } : a));
     if (status === 'Finalizado') {
       triggerConfetti();
     }
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, 'appointments', id), { status });
+      } catch (error) {
+        console.error("Error updating appointment in Firestore:", error);
+      }
+    }
   };
 
-  const deleteAppointment = (id: string) => {
+  const deleteAppointment = async (id: string) => {
     setAppointments(prev => prev.filter(a => a.id !== id));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, 'appointments', id));
+      } catch (error) {
+        console.error("Error deleting appointment in Firestore:", error);
+      }
+    }
   };
 
   // SERVICE CRUD
-  const addService = (data: Omit<ServiceItem, 'id' | 'providerId' | 'createdAt'>) => {
+  const addService = async (data: Omit<ServiceItem, 'id' | 'providerId' | 'createdAt'>) => {
     const client = clients.find(c => c.id === data.clientId);
     const newSrv: ServiceItem = {
       ...data,
@@ -178,11 +280,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clientName: client?.name || data.clientName || 'Cliente',
       createdAt: new Date().toISOString(),
     };
+
     setServices(prev => [newSrv, ...prev]);
     closeModal();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, 'services', newSrv.id), newSrv);
+      } catch (error) {
+        console.error("Error adding service to Firestore:", error);
+      }
+    }
   };
 
-  const updateServiceStatus = (id: string, status: ServiceStatus) => {
+  const updateServiceStatus = async (id: string, status: ServiceStatus) => {
     let serviceToUpdate: ServiceItem | undefined;
     setServices(prev => prev.map(s => {
       if (s.id === id) {
@@ -194,6 +305,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (status === 'Pago' || status === 'Concluído') {
       triggerConfetti();
+    }
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, 'services', id), { status });
+      } catch (error) {
+         console.error("Error updating service status in Firestore:", error);
+      }
     }
 
     // Auto-create a income transaction if marked as 'Pago'
@@ -214,32 +333,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clientName: serviceToUpdate.clientName,
           createdAt: new Date().toISOString(),
         };
+
         setTransactions(prev => [autoTx, ...prev]);
+
+        if (isFirebaseConfigured && db) {
+          try {
+            await setDoc(doc(db, 'transactions', autoTx.id), autoTx);
+          } catch (error) {
+             console.error("Error adding auto transaction to Firestore:", error);
+          }
+        }
       }
     }
   };
 
-  const deleteService = (id: string) => {
+  const deleteService = async (id: string) => {
     setServices(prev => prev.filter(s => s.id !== id));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, 'services', id));
+      } catch (error) {
+        console.error("Error deleting service in Firestore:", error);
+      }
+    }
   };
 
   // TRANSACTION CRUD
-  const addTransaction = (data: Omit<Transaction, 'id' | 'providerId' | 'createdAt'>) => {
+  const addTransaction = async (data: Omit<Transaction, 'id' | 'providerId' | 'createdAt'>) => {
     const newTrn: Transaction = {
       ...data,
       id: `trn_${Date.now()}`,
       providerId,
       createdAt: new Date().toISOString(),
     };
+
     setTransactions(prev => [newTrn, ...prev]);
     if (data.type === 'Entrada') {
       triggerConfetti();
     }
     closeModal();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, 'transactions', newTrn.id), newTrn);
+      } catch (error) {
+        console.error("Error adding transaction to Firestore:", error);
+      }
+    }
   };
 
-  const deleteTransaction = (id: string) => {
+  const deleteTransaction = async (id: string) => {
     setTransactions(prev => prev.filter(t => t.id !== id));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, 'transactions', id));
+      } catch (error) {
+        console.error("Error deleting transaction in Firestore:", error);
+      }
+    }
   };
 
   // COMPUTED DASHBOARD METRICS
