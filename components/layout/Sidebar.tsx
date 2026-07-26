@@ -14,7 +14,11 @@ import {
   PlusCircle,
   LogOut,
   Wrench,
-  Sparkles
+  Sparkles,
+  Store,
+  Package,
+  Star,
+  Settings
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -24,10 +28,12 @@ export const Sidebar: React.FC = () => {
 
   const navItems = [
     { name: 'Início', href: '/', icon: LayoutDashboard },
-    { name: 'Agenda', href: '/agenda', icon: Calendar },
+    { name: 'Meu negócio', href: '/negocio', icon: Store },
     { name: 'Clientes', href: '/clientes', icon: Users },
-    { name: 'Serviços', href: '/servicos', icon: ClipboardList },
-    { name: 'Financeiro', href: '/financeiro', icon: Wallet },
+    { name: 'Produtos', href: '/produtos', icon: Package },
+    { name: 'Agenda', href: '/agenda', icon: Calendar },
+    { name: 'Avaliações', href: '/avaliacoes', icon: Star },
+    { name: 'Configurações', href: '/configuracoes', icon: Settings },
   ];
 
   return (
@@ -35,16 +41,13 @@ export const Sidebar: React.FC = () => {
       
       {/* Brand Header */}
       <div className="flex items-center gap-3 pb-6 border-b border-slate-100">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
-          <Wrench className="w-5 h-5 stroke-[2.5]" />
+        <div className="w-10 h-10 rounded-xl bg-saas-primary flex items-center justify-center text-white shadow-md">
+          <Store className="w-5 h-5 stroke-[2.5]" />
         </div>
         <div>
-          <h1 className="font-extrabold text-xl tracking-tight text-slate-900 leading-none">
-            Fala<span className="text-brand-600">Mestre</span>
+          <h1 className="font-extrabold text-xl tracking-tight text-saas-primary leading-none">
+            Fala<span className="text-saas-accent">Mestre</span>
           </h1>
-          <p className="text-[11px] text-slate-500 font-medium mt-1">
-            Assistente do Autônomo
-          </p>
         </div>
       </div>
 
@@ -52,7 +55,7 @@ export const Sidebar: React.FC = () => {
       <div className="my-5">
         <button
           onClick={() => openModal('appointment')}
-          className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-md shadow-brand-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          className="w-full flex items-center justify-center gap-2 bg-saas-primary hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
         >
           <PlusCircle className="w-5 h-5" />
           <span>Novo Atendimento</span>
@@ -74,11 +77,11 @@ export const Sidebar: React.FC = () => {
               href={item.href}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 isActive
-                  ? 'bg-brand-50 text-brand-600 shadow-sm border border-brand-100/80'
+                  ? 'bg-saas-background text-saas-primary shadow-sm border border-slate-100/80'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-brand-600' : 'text-slate-400'}`} />
+              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-saas-primary' : 'text-slate-400'}`} />
               <span>{item.name}</span>
             </Link>
           );
@@ -91,11 +94,11 @@ export const Sidebar: React.FC = () => {
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between mb-3">
             <div className="overflow-hidden pr-2">
               <p className="text-xs font-bold text-slate-900 truncate">{user.name}</p>
-              <p className="text-[11px] text-brand-600 font-medium truncate">
+              <p className="text-[11px] text-saas-text font-medium truncate">
                 {provider?.profession || 'Prestador'}
               </p>
             </div>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100 flex-shrink-0" title="Online" />
+            <span className="w-2.5 h-2.5 rounded-full bg-saas-accent ring-4 ring-emerald-100 flex-shrink-0" title="Online" />
           </div>
 
           <button

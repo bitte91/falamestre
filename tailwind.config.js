@@ -16,6 +16,7 @@ module.exports = {
           400: '#60a5fa',
           500: '#3b82f6',
           60: '#2563eb', // Primary
+          600: '#2563eb',
           700: '#1d4ed8',
           800: '#1e40af',
           900: '#1e3a8a',
@@ -24,6 +25,13 @@ module.exports = {
         dark: '#111827',
         bgMain: '#F8FAFC',
         whatsapp: '#25D366',
+        saas: {
+          primary: '#0F172A',
+          accent: '#22C55E',
+          background: '#F8FAFC',
+          cards: '#FFFFFF',
+          text: '#1E293B',
+        },
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],

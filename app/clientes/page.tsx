@@ -128,7 +128,7 @@ export default function ClientsPage() {
 
                     {client.notes && (
                       <p className="text-[11px] text-slate-500 italic border-t border-slate-200/60 pt-1.5 mt-1.5">
-                        "{client.notes}"
+                        &quot;{client.notes}&quot;
                       </p>
                     )}
                   </div>

@@ -33,15 +33,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(JSON.parse(savedUser));
         setProvider(JSON.parse(savedProvider));
       } catch {
-        setUser(initialUser);
-        setProvider(initialProvider);
+        setUser(null);
+        setProvider(null);
       }
     } else {
-      // Default to demo provider for instant out-of-box experience
-      setUser(initialUser);
-      setProvider(initialProvider);
-      localStorage.setItem('falamestre_user', JSON.stringify(initialUser));
-      localStorage.setItem('falamestre_provider', JSON.stringify(initialProvider));
+      setUser(null);
+      setProvider(null);
     }
     setIsLoading(false);
   }, []);
