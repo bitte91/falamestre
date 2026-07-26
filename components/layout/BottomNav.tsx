@@ -3,17 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Calendar, Users, ClipboardList, Wallet } from 'lucide-react';
+import { LayoutDashboard, Store, Package, Users, User } from 'lucide-react';
 
 export const BottomNav: React.FC = () => {
   const pathname = usePathname();
 
   const navItems = [
     { name: 'Início', href: '/', icon: LayoutDashboard },
-    { name: 'Agenda', href: '/agenda', icon: Calendar },
+    { name: 'Negócio', href: '/negocio', icon: Store },
+    { name: 'Produtos', href: '/produtos', icon: Package },
     { name: 'Clientes', href: '/clientes', icon: Users },
-    { name: 'Serviços', href: '/servicos', icon: ClipboardList },
-    { name: 'Financeiro', href: '/financeiro', icon: Wallet },
+    { name: 'Perfil', href: '/perfil', icon: User },
   ];
 
   return (
@@ -27,16 +27,16 @@ export const BottomNav: React.FC = () => {
             <Link
               key={item.name}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all duration-150 ${
+              className={`flex flex-col items-center justify-center py-2 px-4 rounded-xl transition-all duration-150 ${
                 isActive
-                  ? 'text-brand-600 font-bold scale-105'
-                  : 'text-slate-500 hover:text-slate-800 font-medium'
+                  ? 'text-saas-primary font-bold scale-105'
+                  : 'text-slate-400 hover:text-saas-text font-medium'
               }`}
             >
-              <div className={`p-1 rounded-lg ${isActive ? 'bg-brand-50' : ''}`}>
-                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+              <div className={`p-1.5 rounded-lg ${isActive ? 'bg-saas-background' : ''}`}>
+                <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5] text-saas-primary' : 'stroke-2'}`} />
               </div>
-              <span className="text-[11px] leading-tight mt-0.5">{item.name}</span>
+              <span className="text-xs leading-tight mt-1">{item.name}</span>
             </Link>
           );
         })}

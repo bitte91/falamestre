@@ -22,6 +22,12 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     return <main className="min-h-screen bg-slate-900">{children}</main>;
   }
 
+  const isLandingPage = pathname === '/' && !user;
+
+  if (isLandingPage) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="min-h-screen bg-bgMain flex text-slate-900 font-sans antialiased">
       {/* Desktop Sidebar */}

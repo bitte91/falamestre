@@ -112,7 +112,7 @@ export default function AgendaPage() {
 
                   {apt.notes && (
                     <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100 italic">
-                      Obs: "{apt.notes}"
+                      Obs: &quot;{apt.notes}&quot;
                     </p>
                   )}
                 </div>

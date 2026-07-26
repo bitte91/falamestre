@@ -1,0 +1,40 @@
+
+> falamestre@1.0.0 dev /app
+> next dev
+
+ ⚠ Port 3000 is in use, trying 3001 instead.
+ ⚠ Port 3001 is in use, trying 3002 instead.
+  ▲ Next.js 14.2.15
+  - Local:        http://localhost:3002
+
+ ✓ Starting...
+ ✓ Ready in 2.1s
+ ○ Compiling / ...
+ ✓ Compiled / in 10.3s (1447 modules)
+ GET / 200 in 11115ms
+ ✓ Compiled in 985ms (728 modules)
+ ○ Compiling /login ...
+ ✓ Compiled /login in 4.5s (1438 modules)
+ GET /login 200 in 4739ms
+ ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ ✓ Compiled in 7.8s (734 modules)
+ ✓ Compiled in 587ms (734 modules)
+ ✓ Compiled in 4s (1444 modules)
+ ✓ Compiled in 1078ms (1443 modules)
+ ✓ Compiled in 5.4s (1445 modules)
+ ✓ Compiled in 2.2s (1447 modules)
+ ✓ Compiled in 1385ms (1447 modules)
+ ○ Compiling /login ...
+ ✓ Compiled /login in 800ms (720 modules)
+ GET /login 200 in 1158ms
+ GET /login 200 in 45ms
+ GET / 200 in 34ms
+ ○ Compiling /clientes ...
+ ✓ Compiled /clientes in 2.6s (1454 modules)
+ ⚠ Fast Refresh had to perform a full reload. Read more: https://nextjs.org/docs/messages/fast-refresh-reload
+ GET /clientes 200 in 2901ms
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 749ms (1457 modules)
+ GET /login 200 in 54ms
+ GET / 200 in 41ms
+ GET /clientes 200 in 49ms

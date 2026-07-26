@@ -3,32 +3,26 @@
 import React from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { Wrench, User as UserIcon, Bell, Sparkles } from 'lucide-react';
+import { Store, User as UserIcon, Bell, Sparkles } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const { user, provider, logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 sm:px-6 md:hidden">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         
         {/* Logo & Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-            <Wrench className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-10 h-10 rounded-xl bg-saas-primary flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+            <Store className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-xl tracking-tight text-slate-900">
-                Fala<span className="text-brand-600">Mestre</span>
-              </span>
-              <span className="bg-brand-50 text-brand-700 text-[10px] font-bold px-1.5 py-0.5 rounded border border-brand-200 uppercase">
-                MVP
+              <span className="font-extrabold text-xl tracking-tight text-saas-primary">
+                Fala<span className="text-saas-accent">Mestre</span>
               </span>
             </div>
-            <p className="text-[11px] font-medium text-slate-500 hidden sm:block">
-              Você trabalha. O FalaMestre organiza.
-            </p>
           </div>
         </Link>
 
