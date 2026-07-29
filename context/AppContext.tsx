@@ -6,6 +6,7 @@ import {
   Appointment,
   ServiceItem,
   Transaction,
+  Product,
   AppointmentStatus,
   ServiceStatus,
   DashboardSummary,
@@ -33,6 +34,7 @@ interface AppContextType {
   appointments: Appointment[];
   services: ServiceItem[];
   transactions: Transaction[];
+  products: Product[];
   summary: DashboardSummary;
   activeModal: ActiveModalState;
   openModal: (type: 'appointment' | 'client' | 'service' | 'transaction', data?: any) => void;
@@ -57,6 +59,11 @@ interface AppContextType {
   addTransaction: (trn: Omit<Transaction, 'id' | 'providerId' | 'createdAt'>) => void;
   deleteTransaction: (id: string) => void;
 
+  // Product actions
+  addProduct: (product: Omit<Product, 'id' | 'providerId' | 'createdAt'>) => void;
+  updateProduct: (id: string, data: Partial<Product>) => void;
+  deleteProduct: (id: string) => void;
+
   // Helpers
   triggerConfetti: () => void;
 }
@@ -73,6 +80,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [activeModal, setActiveModal] = useState<ActiveModalState>({ type: null });
 
   // Initialize data from LocalStorage or Firestore
@@ -103,6 +111,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const snapTransactions = await getDocs(qTransactions);
           const loadedTransactions = snapTransactions.docs.map(d => d.data() as Transaction);
           setTransactions(loadedTransactions);
+
+          // Fetch Products
+          const qProducts = query(collection(db, 'products'), where('providerId', '==', providerId));
+          const snapProducts = await getDocs(qProducts);
+          const loadedProducts = snapProducts.docs.map(d => d.data() as Product);
+          setProducts(loadedProducts);
+
         } catch (error) {
           console.error("Error fetching data from Firestore:", error);
           loadFromLocalStorage();
@@ -120,11 +135,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const aData = localStorage.getItem('falamestre_appointments');
     const sData = localStorage.getItem('falamestre_services');
     const tData = localStorage.getItem('falamestre_transactions');
+    const pData = localStorage.getItem('falamestre_products');
 
     setClients(cData ? JSON.parse(cData) : initialClients);
     setAppointments(aData ? JSON.parse(aData) : initialAppointments);
     setServices(sData ? JSON.parse(sData) : initialServices);
     setTransactions(tData ? JSON.parse(tData) : initialTransactions);
+    setProducts(pData ? JSON.parse(pData) : []);
   };
 
   // Save changes to localStorage whenever state changes (as fallback)
@@ -151,6 +168,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
        if (transactions.length) localStorage.setItem('falamestre_transactions', JSON.stringify(transactions));
     }
   }, [transactions]);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) {
+       if (products.length) localStorage.setItem('falamestre_products', JSON.stringify(products));
+    }
+  }, [products]);
+
 
   const triggerConfetti = () => {
     try {
@@ -395,6 +419,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // PRODUCT CRUD
+  const addProduct = async (data: Omit<Product, 'id' | 'providerId' | 'createdAt'>) => {
+    const newProd: Product = {
+      ...data,
+      id: `prod_${Date.now()}`,
+      providerId,
+      createdAt: new Date().toISOString(),
+    };
+
+    setProducts(prev => [newProd, ...prev]);
+    closeModal();
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await setDoc(doc(db, 'products', newProd.id), newProd);
+      } catch (error) {
+        console.error("Error adding product to Firestore:", error);
+      }
+    }
+  };
+
+  const updateProduct = async (id: string, data: Partial<Product>) => {
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...data } : p));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await updateDoc(doc(db, 'products', id), data);
+      } catch (error) {
+        console.error("Error updating product in Firestore:", error);
+      }
+    }
+  };
+
+  const deleteProduct = async (id: string) => {
+    setProducts(prev => prev.filter(p => p.id !== id));
+
+    if (isFirebaseConfigured && db) {
+      try {
+        await deleteDoc(doc(db, 'products', id));
+      } catch (error) {
+        console.error("Error deleting product in Firestore:", error);
+      }
+    }
+  };
+
   // COMPUTED DASHBOARD METRICS
   const summary: DashboardSummary = useMemo(() => {
     const todayStr = new Date().toISOString().split('T')[0];
@@ -435,6 +504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         appointments,
         services,
         transactions,
+        products,
         summary,
         activeModal,
         openModal,
@@ -450,6 +520,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteService,
         addTransaction,
         deleteTransaction,
+        addProduct,
+        updateProduct,
+        deleteProduct,
         triggerConfetti,
       }}
     >

@@ -1,35 +1,88 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
 import { X, UserPlus, Phone, MapPin, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const NewClientModal: React.FC = () => {
-  const { activeModal, closeModal, addClient } = useApp();
+  const { activeModal, closeModal, addClient, updateClient } = useApp();
+
+  // If there's data in activeModal.data, we're editing
+  const isEditing = activeModal.type === 'client' && activeModal.data;
+  const clientData = activeModal.data;
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isEditing && clientData) {
+      setName(clientData.name || '');
+      setPhone(clientData.phone || '');
+      setWhatsapp(clientData.whatsapp || '');
+      setAddress(clientData.address || '');
+      setNotes(clientData.notes || '');
+    } else {
+      setName('');
+      setPhone('');
+      setWhatsapp('');
+      setAddress('');
+      setNotes('');
+    }
+    setError('');
+  }, [isEditing, clientData]);
 
   if (activeModal.type !== 'client') return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
 
-    const formattedPhone = phone || '(11) 99999-9999';
-    const formattedWa = (whatsapp || phone).replace(/\D/g, '');
+    // Strict Validation
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setError('O nome do cliente é obrigatório.');
+      return;
+    }
+    if (trimmedName.length < 3) {
+      setError('O nome deve ter pelo menos 3 caracteres.');
+      return;
+    }
 
-    addClient({
-      name,
+    // Check for junk data (e.g. "484 igjkb" might slip through length, but let's at least enforce letters)
+    // Actually, simple regex to ensure at least some letters
+    if (!/[a-zA-ZÀ-ÿ]/.test(trimmedName)) {
+      setError('O nome deve conter letras.');
+      return;
+    }
+
+    const trimmedPhone = phone.trim();
+    if (!trimmedPhone) {
+      setError('O telefone é obrigatório.');
+      return;
+    }
+
+    const formattedPhone = trimmedPhone;
+    const formattedWa = (whatsapp || trimmedPhone).replace(/\D/g, '');
+
+    const finalData = {
+      name: trimmedName,
       phone: formattedPhone,
-      whatsapp: formattedWa.startsWith('55') ? formattedWa : `55${formattedWa}`,
-      address: address || 'Endereço não informado',
-      notes,
-    });
+      whatsapp: formattedWa.startsWith('55') || formattedWa.length === 0 ? formattedWa : `55${formattedWa}`,
+      address: address.trim() || 'Endereço não informado',
+      notes: notes.trim(),
+    };
+
+    if (isEditing && clientData) {
+      updateClient(clientData.id, finalData);
+    } else {
+      addClient(finalData);
+    }
+
+    closeModal();
   };
 
   return (
@@ -49,8 +102,12 @@ export const NewClientModal: React.FC = () => {
               <UserPlus className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="font-extrabold text-xl text-saas-primary">Cadastrar Novo Cliente</h2>
-              <p className="text-sm text-saas-text font-medium mt-1">Mantenha sua base de contatos sempre atualizada</p>
+              <h2 className="font-extrabold text-xl text-saas-primary">
+                {isEditing ? 'Editar Cliente' : 'Cadastrar Novo Cliente'}
+              </h2>
+              <p className="text-sm text-saas-text font-medium mt-1">
+                {isEditing ? 'Atualize as informações do cliente' : 'Mantenha sua base de contatos sempre atualizada'}
+              </p>
             </div>
           </div>
           <button
@@ -63,6 +120,12 @@ export const NewClientModal: React.FC = () => {
 
         {/* Body Form */}
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 text-rose-600 text-sm font-bold border border-rose-100">
+              {error}
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-bold text-saas-primary tracking-wide mb-2">
               Nome do Cliente *
@@ -71,7 +134,7 @@ export const NewClientModal: React.FC = () => {
               type="text"
               placeholder="Ex: Carlos Eduardo Oliveira"
               value={name}
-              onChange={e => setName(e.target.value)}
+              onChange={e => { setName(e.target.value); setError(''); }}
               className="w-full text-base rounded-xl border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-saas-accent p-3.5 transition-all"
               required
             />
@@ -80,7 +143,7 @@ export const NewClientModal: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-bold text-saas-primary tracking-wide mb-2">
-                Telefone
+                Telefone *
               </label>
               <div className="relative">
                 <Phone className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
@@ -91,8 +154,10 @@ export const NewClientModal: React.FC = () => {
                   onChange={e => {
                     setPhone(e.target.value);
                     if (!whatsapp) setWhatsapp(e.target.value);
+                    setError('');
                   }}
                   className="w-full text-base rounded-xl border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-saas-accent p-3.5 pl-12 transition-all"
+                  required
                 />
               </div>
             </div>
@@ -147,19 +212,19 @@ export const NewClientModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-6 flex items-center justify-end gap-4 border-t border-slate-100">
+          <div className="pt-6 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 sm:gap-4 border-t border-slate-100">
             <button
               type="button"
               onClick={closeModal}
-              className="px-6 py-3 text-sm font-bold text-saas-text hover:text-saas-primary hover:bg-slate-100 rounded-xl transition-colors"
+              className="w-full sm:w-auto px-6 py-3.5 sm:py-3 text-sm font-bold text-saas-text hover:text-saas-primary hover:bg-slate-100 rounded-xl transition-colors min-h-[48px]"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-8 py-3 text-sm font-bold text-white bg-saas-primary hover:bg-slate-800 rounded-xl shadow-soft transition-all transform hover:-translate-y-0.5"
+              className="w-full sm:w-auto px-8 py-3.5 sm:py-3 text-sm font-bold text-white bg-saas-primary hover:bg-slate-800 rounded-xl shadow-soft transition-all transform hover:-translate-y-0.5 min-h-[48px]"
             >
-              Salvar Cliente
+              {isEditing ? 'Salvar Alterações' : 'Salvar Cliente'}
             </button>
           </div>
         </form>

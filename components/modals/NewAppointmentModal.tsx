@@ -2,16 +2,19 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { X, Calendar, Clock, MapPin, User, FileText, PlusCircle, Search, UserPlus } from 'lucide-react';
+import { X, Calendar, Clock, MapPin, User, FileText, PlusCircle, Search, UserPlus, Package } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export const NewAppointmentModal: React.FC = () => {
-  const { activeModal, closeModal, clients, addAppointment, addClient } = useApp();
+  const { activeModal, closeModal, clients, products, addAppointment, addClient } = useApp();
 
   const [clientId, setClientId] = useState('');
   const [newClientName, setNewClientName] = useState('');
   const [newClientPhone, setNewClientPhone] = useState('');
+
+  const [selectedProductId, setSelectedProductId] = useState('');
   const [serviceTitle, setServiceTitle] = useState('');
+
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [time, setTime] = useState('09:00');
   const [address, setAddress] = useState('');
@@ -19,6 +22,18 @@ export const NewAppointmentModal: React.FC = () => {
   const [isCreatingNewClient, setIsCreatingNewClient] = useState(false);
 
   if (activeModal.type !== 'appointment') return null;
+
+  const handleProductSelect = (productId: string) => {
+    setSelectedProductId(productId);
+    const product = products.find(p => p.id === productId);
+    if (product) {
+      setServiceTitle(product.name);
+      setNotes(`Preço base: R$ ${product.price.toFixed(2)}\n\n${product.description}`);
+    } else {
+      setServiceTitle('');
+      setNotes('');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,6 +196,30 @@ export const NewAppointmentModal: React.FC = () => {
 
           <hr className="border-slate-100" />
 
+          {/* Catalog / Product Selection */}
+          {products.length > 0 && (
+            <div>
+              <label className="block text-sm font-bold text-saas-primary tracking-wide mb-2">
+                Selecionar do Catálogo (Opcional)
+              </label>
+              <div className="relative">
+                <Package className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
+                <select
+                  value={selectedProductId}
+                  onChange={(e) => handleProductSelect(e.target.value)}
+                  className="w-full text-base font-medium rounded-xl border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-saas-primary focus:border-saas-primary p-3.5 pl-12 appearance-none transition-all cursor-pointer"
+                >
+                  <option value="">Serviço personalizado...</option>
+                  {products.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} - R$ {p.price.toFixed(2)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
           {/* Service Title */}
           <div>
             <label className="block text-sm font-bold text-saas-primary tracking-wide mb-2">
@@ -250,11 +289,11 @@ export const NewAppointmentModal: React.FC = () => {
           {/* Notes */}
           <div>
             <label className="block text-sm font-bold text-saas-primary tracking-wide mb-2">
-              Observações (Opcional)
+              Observações & Orçamento (Opcional)
             </label>
             <textarea
               placeholder="Detalhes adicionais, ferramentas necessárias, orçamento prévio..."
-              rows={2}
+              rows={4}
               value={notes}
               onChange={e => setNotes(e.target.value)}
               className="w-full text-base rounded-xl border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-saas-primary p-3.5 transition-all"
@@ -262,17 +301,17 @@ export const NewAppointmentModal: React.FC = () => {
           </div>
 
           {/* Footer Buttons */}
-          <div className="pt-6 flex items-center justify-end gap-4 border-t border-slate-100 mt-8">
+          <div className="pt-6 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 sm:gap-4 border-t border-slate-100 mt-8">
             <button
               type="button"
               onClick={closeModal}
-              className="px-6 py-3 text-sm font-bold text-saas-text hover:text-saas-primary hover:bg-slate-100 rounded-xl transition-colors"
+              className="w-full sm:w-auto px-6 py-3.5 sm:py-3 text-sm font-bold text-saas-text hover:text-saas-primary hover:bg-slate-100 rounded-xl transition-colors min-h-[48px]"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-8 py-3 text-sm font-bold text-white bg-saas-primary hover:bg-slate-800 rounded-xl shadow-soft transition-all transform hover:-translate-y-0.5"
+              className="w-full sm:w-auto px-8 py-3.5 sm:py-3 text-sm font-bold text-white bg-saas-primary hover:bg-slate-800 rounded-xl shadow-soft transition-all transform hover:-translate-y-0.5 min-h-[48px]"
             >
               Confirmar Agendamento
             </button>

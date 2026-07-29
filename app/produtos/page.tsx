@@ -1,20 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Package, Plus, Edit2, Trash2 } from 'lucide-react';
-
-interface LocalProduct {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-}
+import { Package, Plus, Edit2, Trash2, X } from 'lucide-react';
+import { useApp } from '@/context/AppContext';
+import { Product } from '@/types/database';
 
 export default function ProdutosPage() {
-  const [products, setProducts] = useState<LocalProduct[]>([
-    { id: '1', name: 'Visita Técnica / Orçamento', price: 50, description: 'Taxa de deslocamento para avaliação no local.' },
-    { id: '2', name: 'Instalação Padrão', price: 150, description: 'Serviço base de instalação de equipamentos.' },
-  ]);
+  const { products, addProduct, updateProduct, deleteProduct } = useApp();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -23,7 +15,7 @@ export default function ProdutosPage() {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
 
-  const openModal = (product?: LocalProduct) => {
+  const openModal = (product?: Product) => {
     if (product) {
       setEditingId(product.id);
       setName(product.name);
@@ -45,23 +37,16 @@ export default function ProdutosPage() {
     if (!name || !price) return;
 
     if (editingId) {
-      setProducts(prev => prev.map(p =>
-        p.id === editingId
-          ? { ...p, name, price: parseFloat(price), description }
-          : p
-      ));
+      updateProduct(editingId, { name, price: parseFloat(price), description });
     } else {
-      setProducts(prev => [
-        { id: Date.now().toString(), name, price: parseFloat(price), description },
-        ...prev
-      ]);
+      addProduct({ name, price: parseFloat(price), description });
     }
     closeModal();
   };
 
   const handleDelete = (id: string) => {
     if (confirm('Deseja realmente excluir este item?')) {
-      setProducts(prev => prev.filter(p => p.id !== id));
+      deleteProduct(id);
     }
   };
 
@@ -131,10 +116,12 @@ export default function ProdutosPage() {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col">
             <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <h2 className="font-bold text-lg text-slate-900">{editingId ? 'Editar Item' : 'Novo Item do Catálogo'}</h2>
-              <button onClick={closeModal} className="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">×</button>
+              <button onClick={closeModal} className="text-slate-400 hover:text-slate-700 p-1">
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">

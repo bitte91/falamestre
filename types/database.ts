@@ -96,3 +96,12 @@ export interface DashboardSummary {
   monthlyRevenueValue: number;
   nextAppointment?: Appointment;
 }
+
+export interface Product {
+  id: string;
+  providerId: string;
+  name: string;
+  price: number;
+  description: string;
+  createdAt: string;
+}
